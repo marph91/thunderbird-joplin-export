@@ -8,7 +8,7 @@ declare const messenger: any;
 // Export by menu button
 //////////////////////////////////////////////////
 
-async function handleMenuButton(tab: { id: number }, info: any) {
+async function handleMenuButton(tab: { id: number }, _info: any) {
   console.debug("[Joplin Export] Export via menu button.");
   await getAndProcessMessages(tab, {});
 }
@@ -96,7 +96,7 @@ browser.scripting.messageDisplay.registerScripts([
 
 async function getSelection(tab: { id: number }, retry: boolean = true) {
   // Abort, if the tab is not displaying a message.
-  let message = await browser.messageDisplay.getDisplayedMessage(tab.id);
+  const message = await browser.messageDisplay.getDisplayedMessage(tab.id);
   if (!message) {
     return "";
   }
@@ -106,7 +106,10 @@ async function getSelection(tab: { id: number }, retry: boolean = true) {
     return await browser.tabs.sendMessage(tab.id, {
       action: "getSelection",
     });
-  } catch {}
+  } catch {
+    // The error is expected if the content script isn't registered yet.
+    // The retry below injects it and tries again.
+  }
 
   if (retry) {
     // Script was not loaded yet, which could happen if the add-on was loaded
@@ -125,7 +128,7 @@ async function getSelection(tab: { id: number }, retry: boolean = true) {
 // Main export function
 //////////////////////////////////////////////////
 
-async function getAndProcessMessages(tab: { id: number }, info: any) {
+async function getAndProcessMessages(tab: { id: number }, _info: any) {
   // Called after button is clicked or hotkey is pressed.
 
   let success = true;

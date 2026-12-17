@@ -9,7 +9,7 @@ async function getSelection() {
   return selection.toString();
 }
 
-messenger.runtime.onMessage.addListener((message, sender) => {
+messenger.runtime.onMessage.addListener((message) => {
   switch (message.action) {
     case "getSelection":
       return getSelection();

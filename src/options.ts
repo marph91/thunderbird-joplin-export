@@ -27,7 +27,7 @@ async function checkJoplinConnection() {
   let response;
   try {
     response = await fetch(url);
-  } catch (e) {
+  } catch {
     return {
       working: false,
       message:

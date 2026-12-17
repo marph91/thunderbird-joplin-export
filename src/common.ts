@@ -20,6 +20,5 @@ export async function generateUrl(path: string, query: Array<string> = []) {
 
 export async function getSetting(name: string) {
   // Convenience wrapper to get a setting from local storage.
-  // @ts-ignore
   return (await browser.storage.local.get(name))[name];
 }
