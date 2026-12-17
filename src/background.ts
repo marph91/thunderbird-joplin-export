@@ -369,7 +369,7 @@ async function processMail(mailHeader: any, tab: { id: number }) {
   const includeMailTags = await getSetting("joplinNoteTagsFromEmail");
   if (includeMailTags) {
     // Find each tag key in the mapping and return the corresponding, human readable value.
-    const tagMapping = await browser.messages.listTags();
+    const tagMapping = await browser.messages.tags.list();
     const mailTags = mailHeader.tags.map((tagKey: string) => {
       return tagMapping.find((mapping: any) => mapping.key === tagKey).tag;
     });

@@ -59,9 +59,12 @@ export const browser = {
         ],
       };
     }),
-    listTags: jest.fn(async () => {
-      return [{ key: "$label1", tag: "Important" }];
-    }),
+    tags: {
+      // https://webextension-api.thunderbird.net/en/stable/messages.html#getmessage-list-of-tags
+      list: jest.fn(async () => {
+        return [{ key: "$label1", tag: "Important" }];
+      }),
+    },
     listAttachments: jest.fn(),
     getAttachmentFile: jest.fn(),
   },

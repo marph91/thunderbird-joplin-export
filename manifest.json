@@ -33,6 +33,7 @@
   "permissions": [
     "menus",
     "messagesRead",
+    "messagesTagsList",
     "notifications",
     "storage",
     "scripting"
