@@ -67,6 +67,7 @@ describe("options", function () {
     // Modify some arbitrary settings and check if they are in the local storage after saving.
     const settings = {
       joplinScheme: "https",
+      joplinPort: 41184,
       joplinToken: "abc",
       joplinAttachments: "ignore",
       joplinNoteTagsFromEmail: false,

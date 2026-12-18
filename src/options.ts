@@ -82,16 +82,20 @@ async function displayUrl() {
 }
 
 async function savePrefs() {
+  const settings: { [key: string]: string | number | boolean } = {};
   for (const setting in default_map) {
     const element = document.getElementById(setting) as HTMLInputElement;
-    let value;
     if (element.type === "checkbox") {
-      value = element.checked;
+      settings[setting] = element.checked;
+    } else if (typeof default_map[setting] === "number") {
+      // Store numbers as numbers and fall back to the default value, if the
+      // input isn't a valid number.
+      settings[setting] = Number(element.value) || default_map[setting];
     } else {
-      value = element.value;
+      settings[setting] = element.value;
     }
-    browser.storage.local.set({ [setting]: value });
   }
+  await browser.storage.local.set(settings);
 
   await displayUrl();
 
