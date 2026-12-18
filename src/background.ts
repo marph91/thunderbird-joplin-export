@@ -43,11 +43,16 @@ async function handleHotkey(command: string) {
 
   if (command === "export_to_joplin") {
     console.debug("[Joplin Export] Export via hotkey.");
-    // Only the active tab is queried. So the array contains always exactly one element.
+    // Only the active tab is queried. So the array usually contains exactly
+    // one element.
     const [activeTab] = await messenger.tabs.query({
       active: true,
       currentWindow: true,
     });
+    if (!activeTab) {
+      console.warn("[Joplin Export] No active tab found.");
+      return;
+    }
     await getAndProcessMessages(activeTab, {});
   }
 }

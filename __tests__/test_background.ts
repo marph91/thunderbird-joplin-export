@@ -338,6 +338,22 @@ describe("handle button / hotkey / context menu", () => {
     });
   });
 
+  test("hotkey without active tab", async () => {
+    // Reset the mock, so leftover queued implementations from other tests
+    // don't interfere.
+    messenger.tabs.query.mockReset();
+    messenger.tabs.query.mockResolvedValueOnce([]);
+
+    await handleHotkey("export_to_joplin");
+
+    expect(requests.length).toBe(0);
+    expectConsole({
+      log: 0,
+      warn: ["[Joplin Export] No active tab found."],
+      error: 0,
+    });
+  });
+
   test("export by context menu", async () => {
     messenger.tabs.query.mockResolvedValueOnce([{ id: 1 }]);
     browser.mailTabs.getSelectedMessages.mockResolvedValueOnce({
