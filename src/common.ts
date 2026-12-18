@@ -11,9 +11,8 @@ export async function generateUrl(path: string, query: Array<string> = []) {
       "joplinPort",
       "joplinToken",
     ]);
-  // Note: This modifies the original array, since it's passed by reference.
-  query.push(`token=${joplinToken}`);
-  return `${joplinScheme}://${joplinHost}:${joplinPort}/${path}?${query.join(
+  const fullQuery = [...query, `token=${encodeURIComponent(joplinToken)}`];
+  return `${joplinScheme}://${joplinHost}:${joplinPort}/${path}?${fullQuery.join(
     "&"
   )}`;
 }
