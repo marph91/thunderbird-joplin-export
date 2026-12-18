@@ -140,7 +140,7 @@ async function refreshNotebooks() {
       select.appendChild(opt);
 
       if (notebook.children) {
-        fillNotebookSelect(notebook.children, select, (indentationLevel += 1));
+        fillNotebookSelect(notebook.children, select, indentationLevel + 1);
       }
     }
   }
