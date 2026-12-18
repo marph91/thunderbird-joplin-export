@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { generateUrl, getSetting } from "./common";
+import { fetchWithTimeout, generateUrl, getSetting } from "./common";
 
 declare const browser: any;
 declare const messenger: any;
@@ -247,7 +247,7 @@ async function resolveTagId(tag: string): Promise<string | null> {
     `query=${encodeURIComponent(tag)}`,
     "type=tag",
   ]);
-  let response = await fetch(url);
+  let response = await fetchWithTimeout(url);
   if (!response.ok) {
     console.warn(
       `[Joplin Export] Search for tag failed: ${await response.text()}`
@@ -273,7 +273,7 @@ async function resolveTagId(tag: string): Promise<string | null> {
 
   // Create a new tag.
   url = await generateUrl("tags");
-  response = await fetch(url, {
+  response = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title: tag }),
@@ -418,7 +418,7 @@ async function processMail(
 
   // https://javascript.info/fetch
   let url = await generateUrl("notes", ["fields=id,body"]);
-  let response = await fetch(url, {
+  let response = await fetchWithTimeout(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -435,7 +435,7 @@ async function processMail(
   if (renderTemplate) {
     const headerInfo = renderString(renderTemplate, renderingContext);
     url = await generateUrl(`notes/${noteInfo["id"]}`, ["fields=id,body"]);
-    response = await fetch(url, {
+    response = await fetchWithTimeout(url, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: headerInfo + noteInfo["body"] }),
@@ -477,7 +477,7 @@ async function processMail(
 
     // attach tag to note
     url = await generateUrl(`tags/${tagId}/notes`);
-    response = await fetch(url, {
+    response = await fetchWithTimeout(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: noteInfo["id"] }),
@@ -514,7 +514,7 @@ async function processMail(
       formData.append("props", JSON.stringify({ title: attachment.name }));
       // https://joplinapp.org/api/references/rest_api/#post-resources
       url = await generateUrl("resources");
-      response = await fetch(url, {
+      response = await fetchWithTimeout(url, {
         method: "POST",
         body: formData,
       });
@@ -530,7 +530,7 @@ async function processMail(
 
     // Always operate on body, even if previously used body_html.
     url = await generateUrl(`notes/${noteInfo["id"]}`);
-    response = await fetch(url, {
+    response = await fetchWithTimeout(url, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ body: noteInfo["body"] + attachmentString }),

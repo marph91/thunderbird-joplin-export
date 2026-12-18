@@ -1,4 +1,4 @@
-import { generateUrl, getSetting } from "./common";
+import { fetchWithTimeout, generateUrl, getSetting } from "./common";
 
 declare const browser: any;
 declare const btnSave: HTMLButtonElement;
@@ -26,7 +26,7 @@ async function checkJoplinConnection() {
   let url = await generateUrl("ping");
   let response;
   try {
-    response = await fetch(url);
+    response = await fetchWithTimeout(url);
   } catch {
     return {
       working: false,
@@ -45,7 +45,15 @@ async function checkJoplinConnection() {
 
   // Ping doesn't care for the token, so we need to check another endpoint.
   url = await generateUrl("folders");
-  response = await fetch(url);
+  try {
+    response = await fetchWithTimeout(url);
+  } catch {
+    return {
+      working: false,
+      message:
+        "Fetching folders failed. Please check that Joplin is running and the webclipper is enabled.",
+    };
+  }
   if (!response.ok) {
     return {
       working: false,
@@ -137,7 +145,13 @@ async function refreshNotebooks() {
     }
   }
   const url = await generateUrl("folders", ["as_tree=1"]);
-  const response = await fetch(url);
+  let response;
+  try {
+    response = await fetchWithTimeout(url);
+  } catch (e) {
+    console.warn(`[Joplin Export] Failed to fetch notebooks: ${e}`);
+    return;
+  }
   if (!response.ok) {
     return;
   }
