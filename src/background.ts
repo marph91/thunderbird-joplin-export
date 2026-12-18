@@ -147,10 +147,14 @@ async function getAndProcessMessages(tab: { id: number }, _info: any) {
     // Process the mails and check for success.
     // Errors are caught for each mail separately, so a single failing mail
     // doesn't abort the export and the failure notification is still shown.
+    // The tag id cache is shared between the mails, so each tag is only
+    // searched and created once, even though the mails are processed in
+    // parallel.
+    const tagIdPromises = new Map<string, Promise<string | null>>();
     const results = await Promise.all(
       messages.map(async (mailHeader: any) => {
         try {
-          return await processMail(mailHeader, tab);
+          return await processMail(mailHeader, tab, tagIdPromises);
         } catch (e) {
           return `Failed to export mail: ${e}`;
         }
@@ -227,7 +231,75 @@ async function getMessages(tabId: number) {
   return messages;
 }
 
-async function processMail(mailHeader: any, tab: { id: number }) {
+// Search for a tag and create it, if it doesn't exist yet. Return the tag id
+// or null, if the tag can't be resolved.
+async function resolveTagId(tag: string): Promise<string | null> {
+  // Check whether tag exists already
+  let url = await generateUrl("search", [
+    `query=${encodeURIComponent(tag)}`,
+    "type=tag",
+  ]);
+  let response = await fetch(url);
+  if (!response.ok) {
+    console.warn(
+      `[Joplin Export] Search for tag failed: ${await response.text()}`
+    );
+    return null;
+  }
+  const searchResult = await response.json();
+  const matchingTags = searchResult["items"];
+
+  if (matchingTags.length === 1) {
+    // Use the id of the existing tag.
+    return matchingTags[0]["id"];
+  }
+  if (matchingTags.length > 1) {
+    const matchingTagsString = matchingTags
+      .map((e: { id: string; title: string }) => e.title)
+      .join(", ");
+    console.warn(
+      `[Joplin Export] Too many matching tags for "${tag}": ${matchingTagsString}`
+    );
+    return null;
+  }
+
+  // Create a new tag.
+  url = await generateUrl("tags");
+  response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title: tag }),
+  });
+  if (!response.ok) {
+    console.warn(
+      `[Joplin Export] Failed to create tag: ${await response.text()}`
+    );
+    return null;
+  }
+  const tagInfo = await response.json();
+  return tagInfo["id"];
+}
+
+// Memoize "resolveTagId", so the same tag is only searched and created once,
+// even if multiple mails are exported in parallel.
+function getTagId(
+  tag: string,
+  tagIdPromises: Map<string, Promise<string | null>>
+): Promise<string | null> {
+  const cached = tagIdPromises.get(tag);
+  if (cached) {
+    return cached;
+  }
+  const promise = resolveTagId(tag);
+  tagIdPromises.set(tag, promise);
+  return promise;
+}
+
+async function processMail(
+  mailHeader: any,
+  tab: { id: number },
+  tagIdPromises: Map<string, Promise<string | null>> = new Map()
+) {
   //////////////////////////////////////////////////
   // Mail content
   //////////////////////////////////////////////////
@@ -390,45 +462,8 @@ async function processMail(mailHeader: any, tab: { id: number }) {
     // https://discourse.joplinapp.org/t/joplin-export-export-emails-from-thunderbird-to-joplin/24792/26
     const strippedTag = tag.trim();
 
-    // Check whether tag exists already
-    url = await generateUrl("search", [`query=${strippedTag}`, "type=tag"]);
-    response = await fetch(url);
-    if (!response.ok) {
-      console.warn(
-        `[Joplin Export] Search for tag failed: ${await response.text()}`
-      );
-      continue;
-    }
-    const searchResult = await response.json();
-    const matchingTags = searchResult["items"];
-
-    let tagId;
-    if (matchingTags.length === 0) {
-      // create new tag
-      url = await generateUrl("tags");
-      response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: strippedTag }),
-      });
-      if (!response.ok) {
-        console.warn(
-          `[Joplin Export] Failed to create tag: ${await response.text()}`
-        );
-        continue;
-      }
-      const tagInfo = await response.json();
-      tagId = tagInfo["id"];
-    } else if (matchingTags.length === 1) {
-      // use id of the existing tag
-      tagId = matchingTags[0]["id"];
-    } else {
-      const matchingTagsString = matchingTags
-        .map((e: { id: string; title: string }) => e.title)
-        .join(", ");
-      console.warn(
-        `[Joplin Export] Too many matching tags for "${strippedTag}": ${matchingTagsString}`
-      );
+    const tagId = await getTagId(strippedTag, tagIdPromises);
+    if (!tagId) {
       continue;
     }
 

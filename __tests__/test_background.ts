@@ -126,7 +126,8 @@ beforeAll(() => {
                 "They get stripped by Joplin, which can lead to inconsistent behaviour."
             );
         }
-        returnData = { items: [] };
+        // Return the created tag, like the Joplin API does.
+        returnData = { id: "arbitraryId" };
         break;
       default:
       //console.log(req.path);
@@ -813,6 +814,48 @@ describe("process tag", () => {
     expectConsole({
       log: 1,
       warn: ['[Joplin Export] Too many matching tags for "multipleTags": a, b'],
+      error: 0,
+    });
+  });
+
+  test("tag with special characters", async () => {
+    await browser.storage.local.set({ joplinNoteTags: "a&b+c" });
+
+    const result = await processMail({ id: 0, tags: [] }, { id: 0 });
+    expect(result).toBe(null);
+
+    // 1 request to create the note.
+    // 3 requests for the tag: search, create, attach.
+    expect(requests.length).toBe(4);
+    // The tag must be URL encoded, so it doesn't break the query string.
+    expect(requests[1].url).toContain("query=a%26b%2Bc");
+
+    expectConsole({
+      log: 1,
+      warn: 0,
+      error: 0,
+    });
+  });
+
+  test("same new tag for multiple mails", async () => {
+    await browser.storage.local.set({ joplinNoteTags: "newTag" });
+    browser.mailTabs.getSelectedMessages.mockResolvedValueOnce({
+      messages: [{ id: 1 }, { id: 2 }],
+    });
+
+    await getAndProcessMessages({ id: 1 }, {});
+
+    // 2 requests to create the notes.
+    // 1 search + 1 create request for the shared tag.
+    // 2 requests to attach the tag, one per note.
+    expect(requests.length).toBe(6);
+    expect(requests.filter((r: any) => r.path === "/notes").length).toBe(2);
+    expect(requests.filter((r: any) => r.path === "/search").length).toBe(1);
+    expect(requests.filter((r: any) => r.path === "/tags").length).toBe(1);
+
+    expectConsole({
+      log: 2,
+      warn: 0,
       error: 0,
     });
   });
