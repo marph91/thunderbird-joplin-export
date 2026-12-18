@@ -145,8 +145,16 @@ async function getAndProcessMessages(tab: { id: number }, _info: any) {
     const messages = await getMessages(tab.id);
 
     // Process the mails and check for success.
+    // Errors are caught for each mail separately, so a single failing mail
+    // doesn't abort the export and the failure notification is still shown.
     const results = await Promise.all(
-      messages.map((mailHeader: any) => processMail(mailHeader, tab))
+      messages.map(async (mailHeader: any) => {
+        try {
+          return await processMail(mailHeader, tab);
+        } catch (e) {
+          return `Failed to export mail: ${e}`;
+        }
+      })
     );
     for (const error of results) {
       if (error) {

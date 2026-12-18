@@ -48,7 +48,9 @@ function* zip<T extends Array<any>>(...toZip: Iterableify<T>): Generator<T> {
   }
 }
 
-const expectConsole = (expected: { [Key: string]: Array<string> | number }) => {
+const expectConsole = (expected: {
+  [Key: string]: Array<string | RegExp> | number;
+}) => {
   // Check whether the console output is as expected.
 
   for (const [method, lengthOrContent] of Object.entries(expected)) {
@@ -63,7 +65,11 @@ const expectConsole = (expected: { [Key: string]: Array<string> | number }) => {
         actual,
         lengthOrContent
       )) {
-        expect(actualOutput[0]).toBe(expectedOutput);
+        if (expectedOutput instanceof RegExp) {
+          expect(actualOutput[0]).toMatch(expectedOutput);
+        } else {
+          expect(actualOutput[0]).toBe(expectedOutput);
+        }
       }
     }
   }
@@ -205,6 +211,31 @@ describe("handle button / hotkey / context menu", () => {
       log: 1,
       warn: 0,
       error: ["[Joplin Export] Failed to create note: Invalid token"],
+    });
+  });
+
+  test("unhandled error during export", async () => {
+    // An invalid regex throws inside processMail. The error must be caught,
+    // so the failure notification is shown instead of an unhandled rejection.
+    await browser.storage.local.set({ joplinSubjectTrimRegex: "[" });
+    browser.mailTabs.getSelectedMessages.mockResolvedValueOnce({
+      messages: [{ id: 1, subject: "test subject" }],
+    });
+
+    await getAndProcessMessages({ id: 1 }, {});
+
+    expect(browser.notifications.icon).toBe("../images/logo_96_red.png");
+    expect(browser.notifications.title).toBe("Joplin export failed");
+    expect(browser.notifications.message).toBe(
+      "Please check the developer console."
+    );
+
+    expectConsole({
+      log: 0,
+      warn: 0,
+      // Only check the prefix of the error, since the exception text depends
+      // on the Node version.
+      error: [/\[Joplin Export\] Failed to export mail: /],
     });
   });
 
