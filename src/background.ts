@@ -298,6 +298,24 @@ function getTagId(
   return promise;
 }
 
+type ContentType = "text/html" | "text/plain";
+type Mail = { body: string; contentType: ContentType; parts: Array<Mail> };
+
+function getMailContent(mail: Mail, contentType: ContentType, content = "") {
+  if (!mail) {
+    return content;
+  }
+  if (mail.body && mail.contentType === contentType) {
+    content += mail.body;
+  }
+  if (mail.parts) {
+    for (const part of mail.parts) {
+      content = getMailContent(part, contentType, content);
+    }
+  }
+  return content;
+}
+
 async function processMail(
   mailHeader: any,
   tab: { id: number },
@@ -366,24 +384,6 @@ async function processMail(
   };
 
   // Body
-  type ContentType = "text/html" | "text/plain";
-  type Mail = { body: string; contentType: ContentType; parts: Array<Mail> };
-
-  function getMailContent(mail: Mail, contentType: ContentType, content = "") {
-    if (!mail) {
-      return content;
-    }
-    if (mail.body && mail.contentType === contentType) {
-      content += mail.body;
-    }
-    if (mail.parts) {
-      for (const part of mail.parts) {
-        content = getMailContent(part, contentType, content);
-      }
-    }
-    return content;
-  }
-
   // If there is selected text, prefer it over the full email.
   const selectedText = await getSelection(tab);
   if (onlyWhitespace(selectedText)) {
