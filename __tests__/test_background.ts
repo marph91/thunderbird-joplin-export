@@ -86,7 +86,9 @@ beforeAll(() => {
     requests.push(req);
 
     if (req.query.token !== "validToken") {
+      // Return here, so the response isn't sent twice.
       res.status(401).send("Invalid token");
+      return;
     }
 
     let returnData: any;
@@ -119,12 +121,14 @@ beforeAll(() => {
         break;
       case "/tags":
         if (req.body.title.trim() !== req.body.title) {
+          // Return here, so the response isn't sent twice.
           res
             .status(500)
             .send(
               "Tag shouldn't start or end with whitespaces. " +
                 "They get stripped by Joplin, which can lead to inconsistent behaviour."
             );
+          return;
         }
         // Return the created tag, like the Joplin API does.
         returnData = { id: "arbitraryId" };
