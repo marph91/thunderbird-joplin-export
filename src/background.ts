@@ -78,7 +78,10 @@ function renderString(inputString: string, context: { [key: string]: any }) {
       // It would result in an "undefined" string.
       continue;
     }
-    renderedString = renderedString.replace(match, context[trimmedMatch]);
+    // Use a replacement function, so "$&" and similar patterns in the value
+    // aren't interpreted. See:
+    // https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace
+    renderedString = renderedString.replace(match, () => context[trimmedMatch]);
   }
   return renderedString;
 }

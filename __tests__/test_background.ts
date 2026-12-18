@@ -935,6 +935,7 @@ describe("util", () => {
     ${"{{undefined}}"}              | ${{ defined: "123" }}    | ${"{{undefined}}"}
     ${"{{defined}}"}                | ${{ defined: "123" }}    | ${"123"}
     ${"{{ defined }}"}              | ${{ defined: "123" }}    | ${"123"}
+    ${"{{defined}}"}                | ${{ defined: "$& $1" }}  | ${"$& $1"}
     ${"{{{{defined}}}}"}            | ${{ defined: "123" }}    | ${"{{{{defined}}}}"}
     ${"{{defined}}: {{undefined}}"} | ${{ defined: "123" }}    | ${"123: {{undefined}}"}
     ${"{{defined}}: {{defined}}"}   | ${{ defined: "123" }}    | ${"123: 123"}
