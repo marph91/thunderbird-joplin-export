@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## Project overview
 
-Thunderbird add-on (pure WebExtension, Manifest V2) that exports emails from Thunderbird to [Joplin](https://joplin.app) via the Joplin webclipper HTTP API. Features: export via toolbar button, hotkey (`Ctrl+Alt+J`) or context menu; export of a text selection, one or many selected/displayed emails; note title/body templating with email metadata; tags and attachments.
+Thunderbird add-on (pure WebExtension, Manifest V3) that exports emails from Thunderbird to [Joplin](https://joplin.app) via the Joplin webclipper HTTP API. Features: export via toolbar button, hotkey (`Ctrl+Alt+J`) or context menu; export of a text selection, one or many selected/displayed emails; note title/body templating with email metadata; tags and attachments.
 
 - Language: TypeScript (strict), bundled to plain JS — **no `tsc` build step**, transpilation happens through `browserify` + `tsify` plugin.
 - License: MPL-2.0 (source headers of plain JS files carry the MPL notice).
@@ -19,7 +19,7 @@ Thunderbird add-on (pure WebExtension, Manifest V2) that exports emails from Thu
 | `src/options.ts` | Options page logic. `default_map` is the single source of truth for setting keys/defaults; connection check (`ping` must answer `JoplinClipperServer`, then `folders` with the token), notebook tree refresh, save/init handlers. |
 | `src/options.html` | Options UI. **Element IDs are the storage keys** (`joplinXxx`) — this implicit wiring between HTML, `options.ts` and `getSetting()` calls is a core convention. |
 | `src/selectionHandler.js` | Plain JS content script (not bundled, copied to `dist/`) registered via `browser.scripting.messageDisplay.registerScripts`. Answers `getSelection` runtime messages from the background script. |
-| `manifest.json` | MV2 manifest. All paths point into `dist/`. Min Thunderbird 128. |
+| `manifest.json` | MV3 manifest. All paths point into `dist/`. Min Thunderbird 128 (first release with MV3 support). |
 | `build_xpi.sh` | Full build: npm install → browserify both bundles → copy html/js to `dist/` → zip to `joplin-export.xpi`. |
 | `__tests__/` | Jest (ts-jest preset) tests: `test_background.ts`, `test_options.ts`. |
 | `__mocks__/browser.ts` | Shared mock of the `browser` and `messenger` WebExtension APIs used by both test files. |

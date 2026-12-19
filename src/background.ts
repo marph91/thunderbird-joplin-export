@@ -17,12 +17,23 @@ async function handleMenuButton(tab: { id: number }, _info: any) {
 // Export by context menu
 //////////////////////////////////////////////////
 
-browser.menus.create({
-  id: "export_to_joplin",
-  title: "Joplin Export",
-  // https://developer.thunderbird.net/add-ons/mailextensions/supported-ui-elements#menu-items
-  contexts: ["message_list", "page", "frame", "selection"],
-});
+// In Manifest V3 the background page can be terminated and restarted. Menu
+// entries aren't unregistered on termination, so the recreation fails. That
+// error is expected and ignored.
+browser.menus.create(
+  {
+    id: "export_to_joplin",
+    title: "Joplin Export",
+    // https://developer.thunderbird.net/add-ons/mailextensions/supported-ui-elements#menu-items
+    contexts: ["message_list", "page", "frame", "selection"],
+  },
+  () => {
+    const error = browser.runtime.lastError;
+    if (error) {
+      console.debug(`[Joplin Export] Couldn't create menu entry: ${error}`);
+    }
+  }
+);
 
 async function handleContextMenu(
   info: { menuItemId: string },
@@ -95,17 +106,25 @@ function renderString(inputString: string, context: { [key: string]: any }) {
 // Register content script for selections
 //////////////////////////////////////////////////
 
+// In Manifest V3 the background page can be terminated and restarted. The
+// scripts are registered already then, so the registration fails. That error
+// is expected and ignored.
 browser.scripting.messageDisplay.registerScripts([
-  {
-    id: "selectionHandler",
-    js: ["dist/selectionHandler.js"],
-  },
-]);
+    {
+      id: "selectionHandler",
+      js: ["dist/selectionHandler.js"],
+    },
+  ])
+  .catch((e: any) => {
+    console.debug(`[Joplin Export] Couldn't register scripts: ${e}`);
+  });
 
 async function getSelection(tab: { id: number }, retry: boolean = true) {
   // Abort, if the tab is not displaying a message.
-  const message = await browser.messageDisplay.getDisplayedMessage(tab.id);
-  if (!message) {
+  const displayedMessages = await browser.messageDisplay.getDisplayedMessages(
+    tab.id
+  );
+  if (!displayedMessages.messages.length) {
     return "";
   }
 
@@ -203,8 +222,9 @@ async function getAndProcessMessages(tab: { id: number }, _info: any) {
   }
 }
 
-async function getSelectedMessagesUnpaginated(tabId: number) {
-  let page = await browser.mailTabs.getSelectedMessages(tabId);
+async function unpaginate(page: { id?: string; messages: Array<any> }) {
+  // A message list might be paginated. Follow the continuation id, until all
+  // messages are fetched.
   let messages = page.messages;
 
   while (page.id) {
@@ -219,10 +239,14 @@ async function getMessages(tabId: number) {
   let messages;
   switch (tab.type) {
     case "mail":
-      messages = await getSelectedMessagesUnpaginated(tabId);
+      messages = await unpaginate(
+        await browser.mailTabs.getSelectedMessages(tabId)
+      );
       break;
     case "messageDisplay":
-      messages = await browser.messageDisplay.getDisplayedMessages(tabId);
+      messages = await unpaginate(
+        await browser.messageDisplay.getDisplayedMessages(tabId)
+      );
       break;
     default:
       console.debug(`Unsupported tab type ${tab.type}.`);
@@ -545,7 +569,7 @@ async function processMail(
 }
 
 // Three ways to export notes: by menu button, hotkey or context menu.
-browser.browserAction.onClicked.addListener(handleMenuButton);
+browser.action.onClicked.addListener(handleMenuButton);
 messenger.commands.onCommand.addListener(handleHotkey);
 browser.menus.onClicked.addListener(handleContextMenu);
 

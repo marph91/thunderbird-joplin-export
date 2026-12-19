@@ -152,7 +152,7 @@ beforeEach(() => {
   browser.notifications.icon = undefined;
   browser.notifications.title = undefined;
   browser.notifications.message = undefined;
-  browser.browserAction.icon = undefined;
+  browser.action.icon = undefined;
 
   // Set local storage to mostly default values.
   browser.storage.local.data = {
@@ -391,9 +391,9 @@ describe("handle displayed and selected mails", () => {
   test("no selected mail, one displayed mail", async () => {
     messenger.tabs.query.mockResolvedValueOnce([{ id: 1 }]);
     browser.tabs.get.mockResolvedValueOnce({ type: "messageDisplay" });
-    browser.messageDisplay.getDisplayedMessages.mockResolvedValueOnce([
-      { id: 1 },
-    ]);
+    browser.messageDisplay.getDisplayedMessages.mockResolvedValueOnce({
+      messages: [{ id: 1 }],
+    });
 
     await getAndProcessMessages({ id: 1 }, {});
 
@@ -414,6 +414,33 @@ describe("handle displayed and selected mails", () => {
     expectConsole({
       log: 0,
       warn: 1,
+      error: 0,
+    });
+  });
+
+  test("no selected mail, paginated displayed mails", async () => {
+    // The displayed messages are returned as a message list, which might be
+    // paginated. Check whether all pages are processed.
+    messenger.tabs.query.mockResolvedValueOnce([{ id: 1 }]);
+    browser.tabs.get.mockResolvedValueOnce({ type: "messageDisplay" });
+    browser.messageDisplay.getDisplayedMessages.mockResolvedValueOnce({
+      messages: [{ id: 1 }],
+      id: "arbitrary page id",
+    });
+    messenger.messages.continueList.mockResolvedValueOnce({
+      messages: [{ id: 2 }],
+      id: undefined,
+    });
+
+    await getAndProcessMessages({ id: 1 }, {});
+
+    expect(messenger.messages.continueList).toHaveBeenCalledWith(
+      "arbitrary page id"
+    );
+    expect(requests.length).toBe(2);
+    expectConsole({
+      log: 2,
+      warn: 0,
       error: 0,
     });
   });
@@ -602,7 +629,9 @@ describe("process mail", () => {
     const date = new Date(Date.now());
     const body = "test body";
 
-    browser.messageDisplay.getDisplayedMessage.mockResolvedValueOnce({ id: 1 });
+    browser.messageDisplay.getDisplayedMessages.mockResolvedValueOnce({
+      messages: [{ id: 1 }],
+    });
     browser.tabs.sendMessage.mockResolvedValueOnce(body);
 
     const result = await processMail(

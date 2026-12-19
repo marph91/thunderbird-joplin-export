@@ -103,6 +103,10 @@ Unfortunately, Thunderbird Conversations and Joplin Export are not compatible. S
 
 ## Changelog
 
+### 0.0.11
+
+- Migrate to manifest v3 (<https://github.com/marph91/thunderbird-joplin-export/issues/39>).
+
 ### 0.0.10
 
 - Become a pure WebExtension (<https://github.com/marph91/thunderbird-joplin-export/pull/40>).
