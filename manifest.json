@@ -1,11 +1,11 @@
 {
-  "manifest_version": 2,
+  "manifest_version": 3,
   "name": "Joplin Export",
   "description": "__MSG_extensionDescription__",
   "version": "0.0.10",
   "author": "Marph",
   "homepage_url": "https://github.com/marph91/thunderbird-joplin-export",
-  "applications": {
+  "browser_specific_settings": {
     "gecko": {
       "id": "joplin-export@martin.doerfelt",
       "strict_min_version": "128.0"
@@ -14,7 +14,7 @@
   "background": {
     "scripts": ["dist/background.js"]
   },
-  "browser_action": {
+  "action": {
     "default_title": "Joplin Export",
     "default_icon": "images/logo_96_blue.png",
     "default_windows": ["normal", "messageDisplay"]

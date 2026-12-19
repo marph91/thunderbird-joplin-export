@@ -27,11 +27,11 @@ export const browser = {
       },
     },
   },
-  browserAction: {
+  action: {
     onClicked: { addListener: jest.fn() },
     icon: <string | undefined>undefined,
     setIcon: (icon: { path: string }) => {
-      browser.browserAction.icon = icon.path;
+      browser.action.icon = icon.path;
     },
   },
   mailTabs: {
@@ -44,8 +44,7 @@ export const browser = {
     onClicked: { addListener: jest.fn() },
   },
   messageDisplay: {
-    getDisplayedMessage: jest.fn(),
-    getDisplayedMessages: jest.fn(async (_tabId) => <Array<any>>[]),
+    getDisplayedMessages: jest.fn(async (_tabId) => <any>{ messages: [] }),
   },
   messages: {
     getFull: jest.fn(async () => {
@@ -79,7 +78,7 @@ export const browser = {
       browser.notifications.message = options.message;
     },
   },
-  scripting: { messageDisplay: { registerScripts: jest.fn() } },
+  scripting: { messageDisplay: { registerScripts: jest.fn(async () => undefined) } },
   tabs: {
     // https://webextension-api.thunderbird.net/en/stable/tabs.html#get-tabid
     get: jest.fn(async (_tabId) => <any>{ type: "mail" }),
